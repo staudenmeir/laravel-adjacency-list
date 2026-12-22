@@ -2,6 +2,7 @@
 
 namespace Staudenmeir\LaravelAdjacencyList\Tests\Tree;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Staudenmeir\LaravelAdjacencyList\Tests\Tree\Models\User;
 
@@ -83,5 +84,22 @@ class CollectionTest extends TestCase
         $users = User::tree(1)->where('id', 0)->get()->loadTreeRelationships();
 
         $this->assertEmpty($users);
+    }
+
+    public function testAutomaticEagerLoading(): void
+    {
+        Model::automaticallyEagerLoadRelationships();
+
+        DB::enableQueryLog();
+
+        try {
+            $users = User::tree()->get();
+
+            $users->each(fn (User $user) => $user->parent);
+
+            $this->assertCount(2, DB::getQueryLog());
+        } finally {
+            Model::automaticallyEagerLoadRelationships(false);
+        }
     }
 }

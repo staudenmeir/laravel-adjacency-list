@@ -454,7 +454,13 @@ trait HasAdjacencyList
      */
     public function newCollection(array $models = [])
     {
-        return new Collection($models);
+        $collection = new Collection($models);
+
+        if (Model::isAutomaticallyEagerLoadingRelationships()) {
+            $collection->withRelationshipAutoloading();
+        }
+
+        return $collection;
     }
 
     /**

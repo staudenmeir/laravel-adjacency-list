@@ -3,6 +3,8 @@
 namespace Staudenmeir\LaravelAdjacencyList\Tests\Graph;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Staudenmeir\LaravelAdjacencyList\Tests\Graph\Models\Node;
 use Staudenmeir\LaravelAdjacencyList\Tests\Graph\Models\NodeWithCycleDetection;
 use Staudenmeir\LaravelAdjacencyList\Tests\Graph\Models\NodeWithCycleDetectionAndStart;
@@ -92,5 +94,22 @@ class CollectionTest extends TestCase
         $graph = $nodes->toTree();
 
         $this->assertEmpty($graph);
+    }
+
+    public function testAutomaticEagerLoading(): void
+    {
+        Model::automaticallyEagerLoadRelationships();
+
+        DB::enableQueryLog();
+
+        try {
+            $nodes = Node::orderBy('id')->get();
+
+            $nodes->each(fn (Node $node) => $node->children);
+
+            $this->assertCount(2, DB::getQueryLog());
+        } finally {
+            Model::automaticallyEagerLoadRelationships(false);
+        }
     }
 }
